@@ -1,0 +1,1346 @@
+{
+  "name": "জব এপ্লিকেশন",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "AI Job Agent",
+        "formDescription": "CV (PDF) দিন, কোন রোল আর লোকেশনে চাকরি খুঁজবেন লিখুন, প্ল্যাটফর্ম বাছুন। একাধিক রোল কমা দিয়ে লিখুন। কাজ শেষে এই পেজেই Review পেজ আসবে (কয়েক মিনিট লাগতে পারে)।",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "CV (PDF)",
+              "fieldType": "file",
+              "fieldName": "cv",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Job Role (comma separated)",
+              "fieldName": "job_role",
+              "placeholder": "Network Engineer, Network Security Engineer, SOC Analyst",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Location",
+              "fieldName": "location",
+              "placeholder": "Xi'an, China  /  China  /  Remote",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Platform",
+              "fieldType": "checkbox",
+              "fieldName": "platform",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "LinkedIn"
+                  },
+                  {
+                    "option": "BOSS Zhipin"
+                  },
+                  {
+                    "option": "Search Engine (Google Jobs)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Max jobs to tailor (Claude calls)",
+              "fieldType": "number",
+              "fieldName": "max_jobs",
+              "placeholder": "5"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "buttonLabel": "Find Jobs"
+        }
+      },
+      "id": "a0000001-0000-4000-8000-000000000001",
+      "name": "Job Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        304
+      ],
+      "webhookId": "b7a1c0de-4a1b-4c2d-9e3f-0a1b2c3d4e5f"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "cv",
+        "options": {}
+      },
+      "id": "a0000002-0000-4000-8000-000000000002",
+      "name": "Extract CV Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0000003-0000-4000-8000-000000000003",
+              "name": "cv_text",
+              "value": "={{ ($json.text || '').replace(/\\s+\\n/g, '\\n').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "a0000004-0000-4000-8000-000000000004",
+              "name": "role",
+              "value": "={{ $('Job Form').first().json.job_role }}",
+              "type": "string"
+            },
+            {
+              "id": "a0000005-0000-4000-8000-000000000005",
+              "name": "location",
+              "value": "={{ $('Job Form').first().json.location }}",
+              "type": "string"
+            },
+            {
+              "id": "a0000006-0000-4000-8000-000000000006",
+              "name": "platforms",
+              "value": "={{ $('Job Form').first().json.platform }}",
+              "type": "array"
+            },
+            {
+              "id": "a0000007-0000-4000-8000-000000000007",
+              "name": "max_jobs",
+              "value": "={{ Number($('Job Form').first().json.max_jobs) > 0 ? Number($('Job Form').first().json.max_jobs) : 5 }}",
+              "type": "number"
+            },
+            {
+              "id": "a0000008-0000-4000-8000-000000000008",
+              "name": "linkedin_pages",
+              "value": "=2",
+              "type": "number"
+            },
+            {
+              "id": "a0000009-0000-4000-8000-000000000009",
+              "name": "exclude_regex",
+              "value": "=\\b(intern|internship|part[- ]?time|contract|contractor|freelance|temporary)\\b|实习|兼职|外包|临时",
+              "type": "string"
+            },
+            {
+              "id": "a000000a-0000-4000-8000-000000000010",
+              "name": "llm_model",
+              "value": "=claude-sonnet-5-5",
+              "type": "string"
+            },
+            {
+              "id": "a000000b-0000-4000-8000-000000000011",
+              "name": "tracker_path",
+              "value": "=C:/Users/khm0a/Desktop/Job_Applications_Tracker.csv",
+              "type": "string"
+            },
+            {
+              "id": "a000000c-0000-4000-8000-000000000012",
+              "name": "out_dir",
+              "value": "=C:/Users/khm0a/Desktop/AI_Job_Agent/applications",
+              "type": "string"
+            },
+            {
+              "id": "a000000d-0000-4000-8000-000000000013",
+              "name": "run_date",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "a000000e-0000-4000-8000-000000000014",
+              "name": "run_id",
+              "value": "={{ $now.toFormat('yyyyMMdd-HHmmss') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a000000f-0000-4000-8000-000000000015",
+      "name": "Prepare Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.tracker_path }}",
+        "options": {}
+      },
+      "id": "a0000010-0000-4000-8000-000000000016",
+      "name": "Read Tracker File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        656,
+        304
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "a0000011-0000-4000-8000-000000000017",
+      "name": "Read Old Tracker Rows",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        304
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds one search request per (role x platform [x page]).\n// LinkedIn: public guest job search (no login, no API key).\n// Search Engine: SerpAPI google_jobs. BOSS Zhipin: SerpAPI google with site:zhipin.com.\nconst cfg = $('Prepare Input').first().json;\n\nconst roles = String(cfg.role || '')\n  .split(/[,;\\n，、]+/)\n  .map((s) => s.trim())\n  .filter(Boolean);\nconst location = String(cfg.location || '').trim();\n\nlet platforms = cfg.platforms;\nif (typeof platforms === 'string') {\n  try { platforms = JSON.parse(platforms); } catch (e) { platforms = platforms.split(','); }\n}\nplatforms = (Array.isArray(platforms) ? platforms : [platforms]).map((p) => String(p || '').trim()).filter(Boolean);\nif (!platforms.length) platforms = ['LinkedIn'];\n\nconst want = {\n  linkedin: platforms.some((p) => /linkedin/i.test(p)),\n  boss: platforms.some((p) => /boss|zhipin|直聘/i.test(p)),\n  search: platforms.some((p) => /search|google/i.test(p)),\n};\n\nconst isRemote = /remote|anywhere|worldwide|远程/i.test(location);\n\n// English -> Chinese keywords so BOSS (Chinese site) search finds something.\nconst zhRoles = [\n  [/network\\s*security|security\\s*engineer|cyber/i, '网络安全工程师'],\n  [/soc|security\\s*operations|security\\s*analyst/i, '安全运营 SOC'],\n  [/\\bnoc\\b|network\\s*operations/i, '网络运维 NOC'],\n  [/ccna|ccnp|cisco/i, '网络工程师 CCNA'],\n  [/network\\s*engineer|network\\s*admin/i, '网络工程师'],\n  [/it\\s*support|helpdesk|help\\s*desk|desktop\\s*support/i, 'IT运维'],\n  [/system\\s*admin|sysadmin/i, '系统运维'],\n  [/cloud/i, '云计算工程师'],\n];\nconst zhCities = {\n  \"xi'an\": '西安', xian: '西安', 'xi an': '西安', beijing: '北京', shanghai: '上海', shenzhen: '深圳',\n  guangzhou: '广州', hangzhou: '杭州', chengdu: '成都', wuhan: '武汉', nanjing: '南京', suzhou: '苏州',\n  chongqing: '重庆', tianjin: '天津', huzhou: '湖州', hong: '香港', china: '',\n};\nconst toZhRole = (r) => {\n  if (/[一-鿿]/.test(r)) return r;\n  for (const [re, zh] of zhRoles) if (re.test(r)) return zh;\n  return r;\n};\nconst toZhCity = (loc) => {\n  if (/[一-鿿]/.test(loc)) return loc;\n  const l = loc.toLowerCase();\n  for (const [k, v] of Object.entries(zhCities)) if (l.includes(k)) return v;\n  return '';\n};\n\nconst qs = (o) => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');\nconst out = [];\nconst pages = Math.max(1, Math.min(5, Number(cfg.linkedin_pages) || 1));\n\nfor (const role of roles) {\n  if (want.linkedin) {\n    for (let p = 0; p < pages; p++) {\n      const params = {\n        keywords: role,\n        location: isRemote ? 'Worldwide' : (location || 'Worldwide'),\n        f_JT: 'F', // full-time only\n        sortBy: 'DD', // newest first\n        start: String(p * 10),\n      };\n      if (isRemote) params.f_WT = '2';\n      out.push({ json: { platform: 'LinkedIn', role, url: 'https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?' + qs(params) } });\n    }\n  }\n  if (want.search) {\n    const q = `${role} ${isRemote ? 'remote' : location}`.trim();\n    out.push({ json: { platform: 'Search Engine', role, url: 'https://serpapi.com/search.json?' + qs({ engine: 'google_jobs', q, hl: 'en' }) } });\n  }\n  if (want.boss) {\n    // No API key needed: 360 Search (so.com) indexes BOSS job pages and works from China.\n    const q = `site:zhipin.com ${toZhRole(role)} ${isRemote ? '远程' : toZhCity(location)}`.trim();\n    for (let p = 1; p <= Math.min(pages, 2); p++) {\n      out.push({ json: { platform: 'BOSS Zhipin', role, url: 'https://www.so.com/s?' + qs({ q, pn: String(p) }) } });\n    }\n  }\n}\n\nif (!out.length) throw new Error('No search queries: check Job Role and Platform fields');\nreturn out;\n"
+      },
+      "id": "a0000012-0000-4000-8000-000000000018",
+      "name": "Build Search Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a0000013-0000-4000-8000-000000000019",
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "LinkedIn",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "LinkedIn"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a0000014-0000-4000-8000-000000000020",
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "Search Engine",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Search Engine"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a0000015-0000-4000-8000-000000000021",
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "BOSS Zhipin",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "BOSS Zhipin"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a0000016-0000-4000-8000-000000000022",
+      "name": "Route by Platform",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1328,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3000
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "a0000017-0000-4000-8000-000000000023",
+      "name": "LinkedIn Search (guest)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        128
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "a0000018-0000-4000-8000-000000000024",
+      "name": "Google Jobs (SerpAPI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        304
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9,en;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3000
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "a0000019-0000-4000-8000-000000000025",
+      "name": "BOSS Zhipin via 360 Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "a000001a-0000-4000-8000-000000000026",
+      "name": "Merge Search Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1808,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns raw search responses into one clean list of jobs:\n// parse -> filter (full-time only) -> dedupe (this run + old tracker rows) -> limit.\nconst cfg = $('Prepare Input').first().json;\nconst maxJobs = Math.max(1, Number(cfg.max_jobs) || 5);\nlet exclude = null;\ntry { exclude = new RegExp(cfg.exclude_regex, 'i'); } catch (e) { exclude = null; }\n\nconst decode = (s) => String(s || '')\n  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')\n  .replace(/&quot;/g, '\"').replace(/&#39;|&#x27;/g, \"'\").replace(/&nbsp;/g, ' ')\n  .replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(Number(n)));\nconst text = (s) => decode(String(s || '').replace(/<[^>]+>/g, ' ')).replace(/\\s+/g, ' ').trim();\nconst normUrl = (u) => String(u || '').split('#')[0].split('?')[0].replace(/\\/+$/, '').toLowerCase();\nconst tcKey = (t, c) => (String(t) + '|' + String(c)).toLowerCase().replace(/\\s+/g, ' ').trim();\n\n// Keys already in the tracker CSV (from earlier runs)\nconst seen = new Set();\ntry {\n  for (const it of $('Read Old Tracker Rows').all()) {\n    const r = {};\n    for (const [k, v] of Object.entries(it.json || {})) r[k.replace(/^﻿/, '').trim()] = v;\n    if (r['Job Key']) seen.add(String(r['Job Key']));\n    if (r['Job URL']) seen.add('url:' + normUrl(r['Job URL']));\n    if (r['Job Title']) seen.add('tc:' + tcKey(r['Job Title'], r['Company']));\n  }\n} catch (e) { /* no tracker yet */ }\nconst oldCount = seen.size;\n\n// Turns technical errors into a clear Bangla message that says what to fix.\nconst explain = (msg) => {\n  const m = String(msg || '');\n  if (/credential/i.test(m)) return 'Search Engine (Google Jobs): SerpAPI key দেওয়া হয়নি। serpapi.com থেকে ফ্রি key নিয়ে \"Google Jobs (SerpAPI)\" নোডে Query Auth credential (Name: api_key) যোগ করুন, অথবা এই প্ল্যাটফর্মটা বাদ দিন।';\n  if (/401|invalid api key|unauthor/i.test(m)) return 'Search Engine (Google Jobs): SerpAPI key ভুল। credential-এ key আবার দেখুন।';\n  if (/429|too many/i.test(m)) return 'LinkedIn এখন অনেক রিকোয়েস্ট পাচ্ছে (429)। ১০-১৫ মিনিট পর আবার চালান, বা Max jobs কমান।';\n  if (/captcha/i.test(m)) return 'BOSS Zhipin (360 Search) এখন captcha চাইছে। কিছুক্ষণ পর আবার চালান।';\n  if (/ENOTFOUND|ETIMEDOUT|ECONNRESET|timeout|socket/i.test(m)) return 'নেটওয়ার্ক সমস্যা: একটি সাইটে যাওয়া যায়নি (' + m.slice(0, 80) + ')। ইন্টারনেট/VPN দেখে আবার চালান।';\n  return m.slice(0, 200);\n};\nconst jobs = [];\nconst errors = [];\nlet raw = 0;\n\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  if (j.error) {\n    const msg = typeof j.error === 'string' ? j.error : (j.error.message || JSON.stringify(j.error));\n    errors.push(explain(msg));\n    continue;\n  }\n  // BOSS Zhipin results from 360 Search (so.com)\n  if (typeof j.data === 'string' && j.data.includes('res-list')) {\n    if (/验证码|captcha/i.test(j.data) && !j.data.includes('data-mdurl')) errors.push(explain('360 captcha'));\n    const chunks = j.data.split(/<li class=\"res-list\"/).slice(1);\n    for (const c of chunks) {\n      const url = ((c.match(/data-mdurl=\"(https?:\\/\\/[^\"]*zhipin\\.com\\/job_detail\\/[^\"]+)\"/) || [])[1] || '').replace(/\\/\\/m\\.zhipin\\.com/, '//www.zhipin.com');\n      if (!url) continue;\n      raw++;\n      const t = text((c.match(/<h3[^>]*>[\\s\\S]*?<a[^>]*>([\\s\\S]*?)<\\/a>/) || [])[1]);\n      // Typical title: 「网络工程师招聘」_西安某某公司招聘-BOSS直聘\n      const title = ((t.match(/「([^」]+)」/) || [])[1] || t.split(/[_|]/)[0]).replace(/招聘$/, '').trim();\n      const company = ((t.match(/」_(.+?)招聘/) || [])[1] || '').trim();\n      jobs.push({\n        platform: 'BOSS Zhipin',\n        job_id: '',\n        key: 'url:' + normUrl(url),\n        title, company,\n        location: '',\n        posted: text((c.match(/g-c-gray\">([^<]*)</) || [])[1]).replace(/\\s*-\\s*$/, ''),\n        url,\n        description: text((c.match(/data-result-summary>([\\s\\S]*?)<\\/span>/) || [])[1]),\n      });\n    }\n    continue;\n  }\n  // LinkedIn guest HTML\n  if (typeof j.data === 'string') {\n    const chunks = j.data.split(/<li[\\s>]/);\n    for (const c of chunks) {\n      const id = (c.match(/jobPosting:(\\d+)/) || [])[1];\n      if (!id) continue;\n      raw++;\n      jobs.push({\n        platform: 'LinkedIn',\n        job_id: id,\n        key: 'li:' + id,\n        title: text((c.match(/base-search-card__title[^>]*>([\\s\\S]*?)<\\/h3>/) || [])[1]),\n        company: text((c.match(/base-search-card__subtitle[^>]*>([\\s\\S]*?)<\\/h4>/) || [])[1]),\n        location: text((c.match(/job-search-card__location[^>]*>([\\s\\S]*?)<\\/span>/) || [])[1]),\n        posted: (c.match(/datetime=\"([^\"]+)\"/) || [])[1] || '',\n        url: 'https://www.linkedin.com/jobs/view/' + id,\n        description: '',\n      });\n    }\n    continue;\n  }\n  // SerpAPI Google Jobs\n  if (Array.isArray(j.jobs_results)) {\n    for (const r of j.jobs_results) {\n      raw++;\n      const link = (r.apply_options && r.apply_options[0] && r.apply_options[0].link) || r.share_link || '';\n      const sched = (r.detected_extensions && r.detected_extensions.schedule_type) || '';\n      jobs.push({\n        platform: 'Search Engine',\n        job_id: '',\n        key: link ? 'url:' + normUrl(link) : 'tc:' + tcKey(r.title, r.company_name),\n        title: r.title || '',\n        company: r.company_name || '',\n        location: r.location || '',\n        posted: (r.detected_extensions && r.detected_extensions.posted_at) || '',\n        url: link,\n        via: r.via || '',\n        schedule: sched,\n        description: String(r.description || '').slice(0, 12000),\n      });\n    }\n    continue;\n  }\n  // SerpAPI Google web results (BOSS Zhipin pages)\n  if (Array.isArray(j.organic_results)) {\n    for (const r of j.organic_results) {\n      if (!/zhipin\\.com\\/job_detail/i.test(r.link || '')) continue;\n      raw++;\n      const t = String(r.title || '');\n      // Typical title: 「网络工程师招聘」_某某公司招聘-BOSS直聘\n      const title = ((t.match(/「([^」]+)」/) || [])[1] || t.split(/[_\\-|]/)[0]).replace(/招聘$/, '').trim();\n      const company = ((t.match(/_(.+?)招聘/) || [])[1] || '').trim();\n      jobs.push({\n        platform: 'BOSS Zhipin',\n        job_id: '',\n        key: 'url:' + normUrl(r.link),\n        title, company,\n        location: '',\n        posted: r.date || '',\n        url: r.link,\n        description: String(r.snippet || ''),\n      });\n    }\n    continue;\n  }\n  if (j.search_metadata && j.error) errors.push(String(j.error));\n}\n\nconst result = [];\nlet skippedOld = 0, skippedDup = 0, skippedFilter = 0;\nfor (const job of jobs) {\n  if (!job.title || !job.url) continue;\n  const keys = [job.key, 'url:' + normUrl(job.url)];\n  if (job.company) keys.push('tc:' + tcKey(job.title, job.company));\n  if (keys.some((k) => seen.has(k))) { skippedDup++; continue; }\n  keys.forEach((k) => seen.add(k));\n  if (exclude && (exclude.test(job.title) || exclude.test(job.schedule || ''))) { skippedFilter++; continue; }\n  result.push(job);\n}\n\nconst picked = result.slice(0, maxJobs).map((job, i) => ({ json: { n: i + 1, ...job } }));\nconst warnings = [...new Set(errors)];\nconst stats = { raw, unique_new: result.length, picked: picked.length, skipped_seen_or_dup: skippedOld + skippedDup, skipped_filter: skippedFilter, errors: warnings.length };\nif (!picked.length) return [{ json: { no_jobs: true, stats, errors: warnings } }];\npicked.forEach((p) => { p.json.stats = stats; p.json.source_warnings = warnings; });\nreturn picked;\n"
+      },
+      "id": "a000001b-0000-4000-8000-000000000027",
+      "name": "Normalize, Filter & Dedupe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a000001c-0000-4000-8000-000000000028",
+              "leftValue": "={{ $json.no_jobs ? \"no\" : \"yes\" }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a000001d-0000-4000-8000-000000000029",
+      "name": "Any Jobs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "={{ '<div style=\"text-align:left;max-width:700px;margin:auto\"><h2>কোনো নতুন চাকরি পাওয়া যায়নি</h2><p>মোট পাওয়া গেছে: ' + $json.stats.raw + ', আগে থেকেই ট্র্যাকারে বা ডুপ্লিকেট: ' + $json.stats.skipped_seen_or_dup + ', ফিল্টারে বাদ (intern/part-time ইত্যাদি): ' + $json.stats.skipped_filter + '</p>' + ($json.errors && $json.errors.length ? '<p><b>যা ঠিক করতে হবে:</b></p><ul><li>' + $json.errors.join('</li><li>') + '</li></ul>' : '<p>রোল বা লোকেশন একটু বদলে আবার চেষ্টা করুন।</p>') + '<p><small>LinkedIn আর BOSS Zhipin কোনো key ছাড়াই চলে। Search Engine (Google Jobs)-এর জন্য SerpAPI key লাগে।</small></p></div>' }}"
+      },
+      "id": "a000001e-0000-4000-8000-000000000030",
+      "name": "No Jobs Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2464,
+        528
+      ],
+      "webhookId": "35746afd-30fe-4245-9ab6-39af1418cf54"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a000001f-0000-4000-8000-000000000031",
+              "leftValue": "={{ $json.platform }}",
+              "rightValue": "LinkedIn",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a0000020-0000-4000-8000-000000000032",
+      "name": "Is LinkedIn Job?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2464,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/' + $json.job_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "a0000021-0000-4000-8000-000000000033",
+      "name": "LinkedIn Job Details (guest)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        128
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Adds the full LinkedIn job description (from the public guest job page) to the job.\nconst job = $('Is LinkedIn Job?').item.json;\nconst html = typeof $json.data === 'string' ? $json.data : '';\n\nconst decode = (s) => String(s || '')\n  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')\n  .replace(/&quot;/g, '\"').replace(/&#39;|&#x27;/g, \"'\").replace(/&nbsp;/g, ' ');\n\nlet description = '';\nconst m = html.match(/show-more-less-html__markup[^>]*>([\\s\\S]*?)<\\/div>/);\nif (m) {\n  description = decode(\n    m[1]\n      .replace(/<br\\s*\\/?>/gi, '\\n')\n      .replace(/<li[^>]*>/gi, '\\n- ')\n      .replace(/<\\/(p|ul|ol|h\\d)>/gi, '\\n')\n      .replace(/<[^>]+>/g, ''),\n  ).replace(/[ \\t]+/g, ' ').replace(/\\n\\s*\\n\\s*\\n+/g, '\\n\\n').trim();\n}\n\nconst criteria = {};\nconst re = /description__job-criteria-subheader[^>]*>\\s*([\\s\\S]*?)\\s*<\\/h3>[\\s\\S]*?description__job-criteria-text[^>]*>\\s*([\\s\\S]*?)\\s*<\\/span>/g;\nlet c;\nwhile ((c = re.exec(html))) criteria[c[1].replace(/<[^>]+>/g, '').trim()] = c[2].replace(/<[^>]+>/g, '').trim();\n\nreturn {\n  json: {\n    ...job,\n    description: (description || job.description || '').slice(0, 12000),\n    schedule: criteria['Employment type'] || job.schedule || '',\n    seniority: criteria['Seniority level'] || '',\n    detail_ok: Boolean(description),\n  },\n};\n"
+      },
+      "id": "a0000022-0000-4000-8000-000000000034",
+      "name": "Add Job Description",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2896,
+        128
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a0000023-0000-4000-8000-000000000035",
+      "name": "Merge Jobs",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3120,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Builds the Claude request for one job. The CV text is the ONLY source of facts.\nconst cfg = $('Prepare Input').first().json;\nconst job = $json;\n\nconst system = [\n  'You are a careful career assistant. You tailor a candidate\\'s CV and write a cover letter for one specific job.',\n  'STRICT RULES:',\n  '1. Use ONLY facts that appear in the candidate CV text. Never invent employers, dates, job titles, degrees, certifications, tools, numbers, or achievements.',\n  '2. You may reorder, select, shorten and rephrase real content so the most relevant experience and skills come first, and use the job\\'s wording only where the CV genuinely supports it.',\n  '3. If the job asks for something the CV does not show, do NOT claim it. List it under missing_requirements instead.',\n  '4. Keep dates, company names and certification names exactly as in the CV. Mark in-progress items as in progress.',\n  '5. Write the CV and cover letter in English (professional, concise). The cover letter is under 300 words, addressed to the hiring team, no placeholders like [Company] left unfilled when the company is known.',\n  '6. match_summary is 1-2 short sentences in Bangla (Bengali) explaining fit and gaps.',\n  'Return exactly these XML tags and nothing else:',\n  '<match_score>0-100 integer</match_score>',\n  '<match_summary>...</match_summary>',\n  '<missing_requirements>comma separated list, or none</missing_requirements>',\n  '<tailored_cv_html>an HTML fragment only (h1, h2, p, ul, li, strong). No <html>, <head>, <style> or <script>.</tailored_cv_html>',\n  '<cover_letter>plain text cover letter</cover_letter>',\n].join('\\n');\n\nconst jobText = [\n  `Title: ${job.title}`,\n  `Company: ${job.company || 'unknown'}`,\n  `Location: ${job.location || 'unknown'}`,\n  `Platform: ${job.platform}`,\n  `URL: ${job.url}`,\n  `Employment type: ${job.schedule || 'unknown'}`,\n  '',\n  'Description:',\n  (job.description || '(no description available, use the title only and keep claims general)').slice(0, 12000),\n].join('\\n');\n\nconst user = `<candidate_cv>\\n${String(cfg.cv_text || '').slice(0, 20000)}\\n</candidate_cv>\\n\\n<job_posting>\\n${jobText}\\n</job_posting>\\n\\nTailor the CV and write the cover letter for this job, following the rules.`;\n\nreturn {\n  json: {\n    ...job,\n    claude_body: {\n      model: cfg.llm_model,\n      max_tokens: 8000,\n      system,\n      messages: [{ role: 'user', content: user }],\n    },\n  },\n};\n"
+      },
+      "id": "a0000024-0000-4000-8000-000000000036",
+      "name": "Build Claude Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3344,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.claude_body) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1
+            }
+          },
+          "timeout": 300000
+        }
+      },
+      "id": "a0000025-0000-4000-8000-000000000037",
+      "name": "Claude: Tailor CV + Cover Letter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3568,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Reads Claude's answer and prepares the two files (tailored CV .html, cover letter .txt).\r\nconst cfg = $('Prepare Input').first().json;\r\nconst { claude_body, ...job } = $('Build Claude Prompt').item.json;\r\n\r\nlet answer = '';\r\nlet llmError = '';\r\nif ($json.error) {\r\n  llmError = typeof $json.error === 'string' ? $json.error : ($json.error.message || JSON.stringify($json.error));\r\n} else if (Array.isArray($json.content)) {\r\n  answer = $json.content.filter((c) => c.type === 'text').map((c) => c.text).join('\\n');\r\n  if (!answer) llmError = 'Claude returned no text';\r\n} else {\r\n  llmError = 'Unexpected Claude response: ' + JSON.stringify($json).slice(0, 300);\r\n}\r\n\r\nconst tag = (name) => {\r\n  const m = answer.match(new RegExp('<' + name + '>([\\\\s\\\\S]*?)</' + name + '>'));\r\n  return m ? m[1].trim() : '';\r\n};\r\nconst esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\r\n\r\nconst score = parseInt(tag('match_score'), 10);\r\nlet cvFragment = tag('tailored_cv_html').replace(/<\\/?(script|style|iframe|html|head|body)[^>]*>/gi, '');\r\nlet cover = tag('cover_letter');\r\nif (answer && !cvFragment) llmError = 'Could not read <tailored_cv_html> from Claude answer';\r\nif (!cvFragment) cvFragment = `<h1>Tailored CV not generated</h1><p>${esc(llmError)}</p><p>Fix the Claude credential / model in the workflow and run again.</p>`;\r\nif (!cover) cover = `Cover letter not generated.\\n${llmError}`;\r\n\r\nconst safe = (s) => String(s || 'unknown')\r\n  .replace(/[\\\\/:*?\"<>|\\r\\n\\t.]+/g, ' ')\r\n  .trim().replace(/\\s+/g, '_').slice(0, 40) || 'unknown';\r\nconst folder = cfg.out_dir;\r\nconst base = `${cfg.run_date}_${safe(job.company)}_${safe(job.title)}_${job.n}`;\r\n\r\nconst cvHtml = `<!DOCTYPE html>\r\n<html lang=\"en\"><head><meta charset=\"utf-8\">\r\n<title>CV - ${esc(job.title)} - ${esc(job.company)}</title>\r\n<style>\r\n body{font-family:Calibri,Arial,sans-serif;max-width:820px;margin:32px auto;padding:0 24px;line-height:1.45;color:#222}\r\n h1{font-size:26px;margin:0 0 4px} h2{font-size:17px;border-bottom:1px solid #999;margin-top:22px;padding-bottom:2px;text-transform:uppercase;letter-spacing:.5px}\r\n ul{margin:6px 0 6px 20px;padding:0} li{margin:2px 0} .job{font-size:12px;color:#777;border:1px dashed #bbb;padding:6px 10px;margin-bottom:18px}\r\n @media print{.job{display:none} body{margin:0}}\r\n</style></head><body>\r\n<div class=\"job\">Tailored for: ${esc(job.title)} at ${esc(job.company)} (${esc(job.platform)}) - <a href=\"${esc(job.url)}\">${esc(job.url)}</a>. Check every line before sending. Print to PDF: Ctrl+P. This box is hidden when printing.</div>\r\n${cvFragment}\r\n</body></html>`;\r\n\r\nreturn {\r\n  json: {\r\n    ...job,\r\n    llm_ok: !llmError,\r\n    llm_error: llmError,\r\n    match_score: Number.isFinite(score) ? score : '',\r\n    match_summary: tag('match_summary'),\r\n    missing_requirements: tag('missing_requirements'),\r\n    folder,\r\n    cv_path: `${folder}/${base}_CV.html`,\r\n    cover_path: `${folder}/${base}_Cover_Letter.txt`,\r\n    cv_file_name: `${base}_CV.html`,\r\n    cover_file_name: `${base}_Cover_Letter.txt`,\r\n    cv_html: cvHtml,\r\n    cover_letter: cover.replace(/\\r?\\n/g, '\\r\\n'),\r\n  },\r\n};\r\n"
+      },
+      "id": "a0000026-0000-4000-8000-000000000038",
+      "name": "Prepare Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3776,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "cv_html",
+        "options": {
+          "fileName": "={{ $json.cv_file_name }}"
+        }
+      },
+      "id": "a0000027-0000-4000-8000-000000000039",
+      "name": "CV to File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        4000,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Prepare Files').item.json.cv_path }}",
+        "options": {}
+      },
+      "id": "a0000028-0000-4000-8000-000000000040",
+      "name": "Save Tailored CV",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        4224,
+        176
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "cover_letter",
+        "options": {
+          "addBOM": true,
+          "encoding": "utf8",
+          "fileName": "={{ $json.cover_file_name }}"
+        }
+      },
+      "id": "a0000029-0000-4000-8000-000000000041",
+      "name": "Cover Letter to File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        4000,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Prepare Files').item.json.cover_path }}",
+        "options": {}
+      },
+      "id": "a000002a-0000-4000-8000-000000000042",
+      "name": "Save Cover Letter",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        4224,
+        416
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "a000002b-0000-4000-8000-000000000043",
+      "name": "Wait for Both Files",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4448,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds the full tracker CSV (old rows + this run's jobs) and the review form.\nconst cfg = $('Prepare Input').first().json;\nconst COLS = ['Date Found', 'Platform', 'Job Title', 'Company', 'Location', 'Job URL', 'Match Score', 'Match Summary',\n  'Missing Requirements', 'Tailored CV File', 'Cover Letter File', 'Status', 'Applied Date', 'Notes', 'Job Key', 'Run ID'];\n\nconst clean = (r) => {\n  const o = {};\n  for (const [k, v] of Object.entries(r || {})) o[k.replace(/^\\uFEFF/, '').trim()] = v == null ? '' : v;\n  return o;\n};\nlet oldRows = [];\ntry {\n  oldRows = $('Read Old Tracker Rows').all().map((i) => clean(i.json)).filter((r) => r['Job URL'] || r['Job Key']);\n} catch (e) { oldRows = []; }\n\nconst jobs = $('Prepare Files').all().map((i) => ({ ...i.json }));\n// File save results (same order as jobs). A failed save has json.error.\nconst errText = (e) => (typeof e === 'string' ? e : (e && e.message) || JSON.stringify(e));\nconst saveErr = (name) => { try { return $(name).all().map((i) => (i.json && i.json.error ? errText(i.json.error) : '')); } catch (e) { return []; } };\nconst cvErr = saveErr('Save Tailored CV');\nconst coverErr = saveErr('Save Cover Letter');\nconst fileErrors = [...cvErr, ...coverErr].filter(Boolean);\njobs.forEach((f, i) => {\n  const e = cvErr[i] || coverErr[i];\n  if (e) { f.file_error = e; f.cv_file_name = '(not saved)'; f.cover_file_name = ''; }\n});\nconst newRows = jobs.map((f) => ({\n  'Date Found': cfg.run_date,\n  Platform: f.platform,\n  'Job Title': f.title,\n  Company: f.company,\n  Location: f.location,\n  'Job URL': f.url,\n  'Match Score': f.match_score,\n  'Match Summary': f.match_summary,\n  'Missing Requirements': f.missing_requirements,\n  'Tailored CV File': f.file_error ? '' : f.cv_path.replace(/\\//g, '\\\\'),\n  'Cover Letter File': f.file_error ? '' : f.cover_path.replace(/\\//g, '\\\\'),\n  Status: !f.llm_ok ? 'LLM Failed' : (f.file_error ? 'File Save Failed' : 'To Review'),\n  'Applied Date': '',\n  Notes: [f.llm_error, f.file_error].filter(Boolean).join(' | ').slice(0, 300),\n  'Job Key': f.key,\n  'Run ID': cfg.run_id,\n}));\n\nconst rows = [...oldRows, ...newRows];\nconst cell = (v) => {\n  const s = String(v == null ? '' : v);\n  return /[\",\\r\\n]/.test(s) ? '\"' + s.replace(/\"/g, '\"\"') + '\"' : s;\n};\nconst csv = [COLS.join(','), ...rows.map((r) => COLS.map((c) => cell(r[c])).join(','))].join('\\r\\n') + '\\r\\n';\n\nconst esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst label = (f) => `#${f.n} [${f.match_score === '' ? '?' : f.match_score}] ${f.title} - ${f.company || 'unknown'} (${f.platform})`\n  .replace(/[<>]/g, '');\n\nconst tableRows = jobs.map((f) => `<tr><td>#${f.n}</td><td><b>${f.match_score === '' ? '?' : f.match_score}</b></td>\n<td><a href=\"${esc(f.url)}\" target=\"_blank\">${esc(f.title)}</a><br><small>${esc(f.company)} · ${esc(f.location)} · ${esc(f.platform)}</small></td>\n<td><small>${esc(f.match_summary || f.llm_error)}</small>${f.missing_requirements && f.missing_requirements !== 'none' ? '<br><small><i>Missing: ' + esc(f.missing_requirements) + '</i></small>' : ''}</td>\n<td><small>${esc(f.cv_file_name)}<br>${esc(f.cover_file_name)}</small></td></tr>`).join('');\n\nlet warnings = [];\ntry { warnings = [...($('Normalize, Filter & Dedupe').first().json.source_warnings || [])]; } catch (e) { warnings = []; }\nif (fileErrors.length) {\n  warnings.unshift(/not allowed/i.test(fileErrors[0])\n    ? `${fileErrors.length}টি CV/Cover Letter ফাইল সেভ হয়নি: n8n পুরনো সেটিং দিয়ে চলছে। সব n8n উইন্ডো বন্ধ করে ডেস্কটপের n8n শর্টকাট দিয়ে আবার চালু করুন।`\n    : `${fileErrors.length}টি CV/Cover Letter ফাইল সেভ হয়নি: ${fileErrors[0].slice(0, 150)}`);\n}\nif (jobs.some((f) => /credential/i.test(f.llm_error || ''))) {\n  warnings.unshift('Claude-এর API key দেওয়া হয়নি, তাই CV/Cover Letter তৈরি হয়নি। \"Claude: Tailor CV + Cover Letter\" নোডে Anthropic credential যোগ করুন।');\n}\nconst warnHtml = warnings.length\n  ? `<div style=\"background:#fff4e5;border:1px solid #f0b37e;padding:8px;margin-bottom:8px\"><b>কিছু সোর্স কাজ করেনি:</b><br>${warnings.map(esc).join('<br>')}</div>`\n  : '';\n\nconst reviewFields = [\n  {\n    fieldType: 'html',\n    elementName: 'jobs_table',\n    html: `${warnHtml}<p>${jobs.length} new jobs. Tracker file: ${esc(cfg.tracker_path.replace(/\\//g, '\\\\'))}</p>\n<table style=\"width:100%;border-collapse:collapse;font-size:13px\" border=\"1\" cellpadding=\"4\">\n<tr><th>#</th><th>Score</th><th>Job</th><th>Fit (Claude)</th><th>Files (in AI_Job_Agent\\applications)</th></tr>${tableRows}</table>`,\n  },\n  {\n    fieldLabel: 'Approve (I will apply to these myself)',\n    fieldName: 'approved',\n    fieldType: 'checkbox',\n    fieldOptions: { values: jobs.map((f) => ({ option: label(f) })) },\n    requiredField: false,\n  },\n  { fieldLabel: 'Notes (optional)', fieldName: 'notes', fieldType: 'textarea', requiredField: false },\n];\n\nreturn [{ json: { csv, rows, cols: COLS, new_count: newRows.length, old_count: oldRows.length, review_fields: reviewFields } }];\n"
+      },
+      "id": "a000002c-0000-4000-8000-000000000044",
+      "name": "Build Tracker CSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4656,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "csv",
+        "options": {
+          "addBOM": true,
+          "encoding": "utf8",
+          "fileName": "Job_Applications_Tracker.csv"
+        }
+      },
+      "id": "a000002d-0000-4000-8000-000000000045",
+      "name": "Tracker to File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        4880,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Prepare Input').first().json.tracker_path }}",
+        "options": {}
+      },
+      "id": "a000002e-0000-4000-8000-000000000046",
+      "name": "Save Tracker CSV",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        5104,
+        304
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify(($('Save Tracker CSV').first().json.error ? [{ fieldType: 'html', elementName: 'save_error', html: '<div style=\"background:#fde8e8;border:1px solid #e57373;padding:8px\"><b>ট্র্যাকার CSV সেভ হয়নি।</b> ' + (/not allowed/i.test(JSON.stringify($('Save Tracker CSV').first().json.error)) ? 'n8n পুরনো সেটিং দিয়ে চলছে: সব n8n উইন্ডো বন্ধ করে ডেস্কটপের n8n শর্টকাট দিয়ে আবার চালু করুন।' : 'CSV ফাইলটা Excel-এ খোলা থাকলে বন্ধ করে আবার চালান।') + '</div>' }] : []).concat($('Build Tracker CSV').first().json.review_fields)) }}",
+        "options": {
+          "formTitle": "Review: কোন চাকরিতে আবেদন করবেন?",
+          "formDescription": "নিচের লিংক খুলে চাকরি আর তৈরি হওয়া CV/Cover Letter দেখুন। যেগুলোতে নিজে আবেদন করবেন সেগুলো টিক দিন। n8n কোনো সাইটে নিজে থেকে আবেদন জমা দেবে না।",
+          "buttonLabel": "Save my choices"
+        }
+      },
+      "id": "a000002f-0000-4000-8000-000000000047",
+      "name": "Review & Approve",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        5328,
+        304
+      ],
+      "webhookId": "3c8c6553-bb1a-4274-8738-5d4df1848075"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Applies the user's review choices to this run's rows and builds the final apply checklist page.\nconst cfg = $('Prepare Input').first().json;\nconst t = $('Build Tracker CSV').first().json;\nconst answer = $input.first().json || {};\n\nlet approved = answer.approved || [];\nif (typeof approved === 'string') { try { approved = JSON.parse(approved); } catch (e) { approved = [approved]; } }\nif (!Array.isArray(approved)) approved = [approved];\nconst approvedNums = new Set(approved.map((a) => (String(a).match(/^#(\\d+)/) || [])[1]).filter(Boolean).map(Number));\nconst notes = String(answer.notes || '').trim();\n\nconst jobs = $('Prepare Files').all().map((i) => i.json);\nconst byKey = new Map(jobs.map((j) => [j.key, j]));\n\nconst rows = t.rows.map((r) => {\n  if (r['Run ID'] !== cfg.run_id) return r; // older runs untouched\n  const job = byKey.get(r['Job Key']);\n  if (!job) return r;\n  const ok = approvedNums.has(job.n);\n  return {\n    ...r,\n    Status: ok ? 'Approved - apply manually' : (r.Status === 'LLM Failed' ? 'LLM Failed' : 'Skipped'),\n    Notes: [r.Notes, ok && notes ? notes : ''].filter(Boolean).join(' | '),\n  };\n});\n\nconst cell = (v) => {\n  const s = String(v == null ? '' : v);\n  return /[\",\\r\\n]/.test(s) ? '\"' + s.replace(/\"/g, '\"\"') + '\"' : s;\n};\nconst csv = [t.cols.join(','), ...rows.map((r) => t.cols.map((c) => cell(r[c])).join(','))].join('\\r\\n') + '\\r\\n';\n\nconst esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst chosen = jobs.filter((j) => approvedNums.has(j.n));\nconst list = chosen.map((j) => `<li style=\"margin-bottom:10px\"><a href=\"${esc(j.url)}\" target=\"_blank\"><b>${esc(j.title)}</b></a> - ${esc(j.company)} (${esc(j.platform)})<br>\n<small>CV: ${esc(j.cv_path.replace(/\\//g, '\\\\'))}<br>Cover letter: ${esc(j.cover_path.replace(/\\//g, '\\\\'))}</small></li>`).join('');\n\nconst final_html = `<div style=\"font-family:Arial,sans-serif;max-width:760px;margin:auto;text-align:left\">\n<h2>${chosen.length} টি চাকরি approve হয়েছে</h2>\n<p>ট্র্যাকার আপডেট হয়েছে: ${esc(cfg.tracker_path.replace(/\\//g, '\\\\'))}</p>\n${chosen.length ? `<ol>${list}</ol>` : '<p>কোনো চাকরি বাছাই করা হয়নি।</p>'}\n<h3>নিরাপদে আবেদন (নিজে করুন)</h3>\n<ol>\n<li>..._CV.html ফাইল খুলে প্রতিটি লাইন মিলিয়ে নিন, দরকার হলে ঠিক করুন, তারপর Ctrl+P দিয়ে PDF করুন।</li>\n<li>চাকরির লিংক নিজের ব্রাউজারে খুলুন, নিজের LinkedIn / BOSS অ্যাকাউন্টে লগইন করে নিজে Apply করুন। Cover letter কপি করে দিন।</li>\n<li>দিনে অল্প কয়েকটা আবেদন করুন, একই মেসেজ বারবার পাঠাবেন না।</li>\n<li>আবেদন হলে CSV-তে Status = Applied আর Applied Date লিখে সেভ করুন।</li>\n</ol>\n<p><small>এই workflow কখনো LinkedIn বা BOSS-এ লগইন বা অটো-সাবমিট করে না, তাই অ্যাকাউন্ট ঝুঁকিতে পড়ে না।</small></p>\n</div>`;\n\nreturn [{ json: { csv, approved_count: chosen.length, final_html } }];\n"
+      },
+      "id": "a0000030-0000-4000-8000-000000000048",
+      "name": "Mark Approved Jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5536,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "csv",
+        "options": {
+          "addBOM": true,
+          "encoding": "utf8",
+          "fileName": "Job_Applications_Tracker.csv"
+        }
+      },
+      "id": "a0000031-0000-4000-8000-000000000049",
+      "name": "Updated Tracker to File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        5760,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Prepare Input').first().json.tracker_path }}",
+        "options": {}
+      },
+      "id": "a0000032-0000-4000-8000-000000000050",
+      "name": "Save Updated Tracker",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        5984,
+        304
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "={{ ($('Save Updated Tracker').first().json.error ? '<p style=\"color:#b00020;text-align:center\"><b>আপডেট করা ট্র্যাকার CSV সেভ হয়নি।</b> Excel-এ CSV খোলা থাকলে বন্ধ করুন, অথবা n8n বন্ধ করে শর্টকাট দিয়ে আবার চালু করুন।</p>' : '') + $('Mark Approved Jobs').first().json.final_html }}"
+      },
+      "id": "a0000033-0000-4000-8000-000000000051",
+      "name": "Apply Checklist Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        6208,
+        304
+      ],
+      "webhookId": "8f0a2c82-489d-45cc-86d3-ba09fbd594ed"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Form + CV\nCV must be a **PDF**. `Prepare Input` holds all settings (model, paths, max jobs, filters).",
+        "height": 200,
+        "width": 680,
+        "color": 4
+      },
+      "id": "a0000034-0000-4000-8000-000000000052",
+      "name": "Note 53",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Search + dedupe\nLinkedIn = public guest job pages, no login, slow on purpose.\nBOSS = 360 Search (so.com) results for site:zhipin.com, no key.\nGoogle Jobs = **SerpAPI** (needs a free SerpAPI key in a *Query Auth* credential, name `api_key`).\nOld jobs already in the CSV are skipped.",
+        "height": 220,
+        "width": 1180,
+        "color": 5
+      },
+      "id": "a0000036-0000-4000-8000-000000000054",
+      "name": "Note 55",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Claude\nNeeds an **Anthropic** credential. Uses only facts from your CV.\nFiles go to Desktop\\AI_Job_Agent\\applications\\ (date_company_title_N_CV.html + _Cover_Letter.txt)",
+        "height": 200,
+        "width": 1380,
+        "color": 6
+      },
+      "id": "a0000038-0000-4000-8000-000000000056",
+      "name": "Note 57",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3296,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Human review\nYou tick jobs in the browser. n8n never logs in or submits on LinkedIn / BOSS. You apply yourself, then set Status = Applied in the CSV.",
+        "height": 200,
+        "width": 940,
+        "color": 3
+      },
+      "id": "a000003a-0000-4000-8000-000000000058",
+      "name": "Note 59",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5280,
+        64
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Job Form": {
+      "main": [
+        [
+          {
+            "node": "Extract CV Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract CV Text": {
+      "main": [
+        [
+          {
+            "node": "Prepare Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Input": {
+      "main": [
+        [
+          {
+            "node": "Read Tracker File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Tracker File": {
+      "main": [
+        [
+          {
+            "node": "Read Old Tracker Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Old Tracker Rows": {
+      "main": [
+        [
+          {
+            "node": "Build Search Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Search Queries": {
+      "main": [
+        [
+          {
+            "node": "Route by Platform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Platform": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Search (guest)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Jobs (SerpAPI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "BOSS Zhipin via 360 Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Search (guest)": {
+      "main": [
+        [
+          {
+            "node": "Merge Search Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Jobs (SerpAPI)": {
+      "main": [
+        [
+          {
+            "node": "Merge Search Results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "BOSS Zhipin via 360 Search": {
+      "main": [
+        [
+          {
+            "node": "Merge Search Results",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge Search Results": {
+      "main": [
+        [
+          {
+            "node": "Normalize, Filter & Dedupe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize, Filter & Dedupe": {
+      "main": [
+        [
+          {
+            "node": "Any Jobs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Jobs?": {
+      "main": [
+        [
+          {
+            "node": "Is LinkedIn Job?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Jobs Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is LinkedIn Job?": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Job Details (guest)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Jobs",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "LinkedIn Job Details (guest)": {
+      "main": [
+        [
+          {
+            "node": "Add Job Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Job Description": {
+      "main": [
+        [
+          {
+            "node": "Merge Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Jobs": {
+      "main": [
+        [
+          {
+            "node": "Build Claude Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Claude Prompt": {
+      "main": [
+        [
+          {
+            "node": "Claude: Tailor CV + Cover Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: Tailor CV + Cover Letter": {
+      "main": [
+        [
+          {
+            "node": "Prepare Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Files": {
+      "main": [
+        [
+          {
+            "node": "CV to File",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Cover Letter to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CV to File": {
+      "main": [
+        [
+          {
+            "node": "Save Tailored CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cover Letter to File": {
+      "main": [
+        [
+          {
+            "node": "Save Cover Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Tailored CV": {
+      "main": [
+        [
+          {
+            "node": "Wait for Both Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Cover Letter": {
+      "main": [
+        [
+          {
+            "node": "Wait for Both Files",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wait for Both Files": {
+      "main": [
+        [
+          {
+            "node": "Build Tracker CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Tracker CSV": {
+      "main": [
+        [
+          {
+            "node": "Tracker to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tracker to File": {
+      "main": [
+        [
+          {
+            "node": "Save Tracker CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Tracker CSV": {
+      "main": [
+        [
+          {
+            "node": "Review & Approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review & Approve": {
+      "main": [
+        [
+          {
+            "node": "Mark Approved Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Approved Jobs": {
+      "main": [
+        [
+          {
+            "node": "Updated Tracker to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Updated Tracker to File": {
+      "main": [
+        [
+          {
+            "node": "Save Updated Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Updated Tracker": {
+      "main": [
+        [
+          {
+            "node": "Apply Checklist Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveManualExecutions": true,
+    "timezone": "Asia/Shanghai"
+  },
+  "versionId": "d67e3566-31a0-4c9f-956c-f479d03ea73c",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "ebff7ccef95a2321144e86b440a8802e703ddba595c424d33fb15440296b67e6"
+  },
+  "nodeGroups": [],
+  "id": "AiJobAgent0000001",
+  "tags": []
+}
